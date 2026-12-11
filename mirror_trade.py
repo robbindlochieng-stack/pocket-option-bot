@@ -170,7 +170,18 @@ class PocketOptionTradeExecutor:
         self._register_async_deal_handlers()
         server_url = self._resolve_region()
         logger.info("%s | connecting to Pocket Option server %s", self.label, server_url)
-        await client.connect(server_url)
+        for attempt in range(1, 6):
+            try:
+                await client.connect(server_url)
+                break
+            except Exception as exc:
+                if attempt == 5:
+                    raise
+                delay = 2 * attempt
+                logger.warning(
+                    "%s | connect failed (%s), retry %d/5 in %ds", self.label, exc, attempt, delay
+                )
+                await asyncio.sleep(delay)
 
         try:
             await asyncio.wait_for(client.authorized_event.wait(), timeout=10)
