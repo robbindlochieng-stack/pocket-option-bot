@@ -1,4 +1,5 @@
 import logging
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -20,8 +21,16 @@ def setup_logger(name: str, log_file: Optional[str] = None) -> logging.Logger:
         file_handler.setFormatter(formatter)
         logger.addHandler(file_handler)
 
-    stream_handler = logging.StreamHandler()
-    stream_handler.setFormatter(formatter)
-    logger.addHandler(stream_handler)
+    # INFO goes to stdout so Railway does not label it as an error;
+    # WARNING and above go to stderr.
+    out_handler = logging.StreamHandler(sys.stdout)
+    out_handler.addFilter(lambda record: record.levelno < logging.WARNING)
+    out_handler.setFormatter(formatter)
+    logger.addHandler(out_handler)
+
+    err_handler = logging.StreamHandler(sys.stderr)
+    err_handler.setLevel(logging.WARNING)
+    err_handler.setFormatter(formatter)
+    logger.addHandler(err_handler)
 
     return logger
